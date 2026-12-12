@@ -1,0 +1,1 @@
+var e=0,t=[],n=n=>{if(n>3&&n<60&&(t.push(n),t.length>=40)){let n=t.sort((e,t)=>e-t),r=n[10],i=n.filter(e=>e<r*1.3);e=i.reduce((e,t)=>e+t,0)/i.length,t.length=0}return!e||!(n>0)||n>e*5?n:Math.max(1,Math.round(n/e))*e},r=()=>{let e=-1;return(t,n)=>(e=e<0||Math.abs(t-(e+n))>40?t:e+n,e)};export{n,r as t};

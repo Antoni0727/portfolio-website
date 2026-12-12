@@ -1,0 +1,1 @@
+var e=class{w;x;v=0;constructor(e=0,t=4.2){this.w=t,this.x=e}to(e,t){let n=Math.max(1,Math.ceil(t/.009)),r=t/n;for(let t=0;t<n;t++){let t=this.w*this.w*(e-this.x)-2*this.w*this.v;this.v+=t*r,this.x+=this.v*r}return Math.abs(e-this.x)<2e-5&&Math.abs(this.v)<2e-5&&(this.x=e,this.v=0),this.x}};export{e as t};

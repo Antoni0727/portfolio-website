@@ -18,7 +18,7 @@
       var was = n.getAttribute('aria-label'); undo.push(function () { n.setAttribute('aria-label', was); }); n.setAttribute('aria-label', was.split(later).join(now));
     });
     if (o.code && o.id) [].forEach.call(document.querySelectorAll('a[href*="/l/' + o.id + '?"]'), function (n) {
-      var was = n.getAttribute('href'); undo.push(function () { n.setAttribute('href', was); }); n.setAttribute('href', was.replace('/l/' + o.id + '?', '/l/' + o.id + '/' + o.code + '?'));
+      var was = n.getAttribute('href'); undo.push(function () { n.setAttribute('href', was); }); /* the product page with the code, not ?wanted=true: that skips straight to a checkout that can drop the code (test team 12-12) */ n.setAttribute('href', was.replace('/l/' + o.id + '?', '/l/' + o.id + '/' + o.code + '?').replace(/([?&])wanted=true(&|$)/, '$1').replace(/[?&]$/, ''));
     });
   }
   function on() {
