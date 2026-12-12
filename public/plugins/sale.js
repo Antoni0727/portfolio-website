@@ -1,36 +1,42 @@
-/* Black Friday countdown (see `ends` in src/data/store.ts). Loaded at the top of every page while an offer runs.
-   Before the end: fills the countdown in the bar over the nav. From the end on: hides the bar and the offer bits
-   ([data-sale], hidden by CSS) and swaps the offer price for the later one, so the site is right even before it is rebuilt. */
+/* A planned sale (`deal` in src/data/store.ts). Loaded at the top of every page until the sale is over.
+   The pages are built with the normal price. Between data-starts and data-ends this script shows the bar over the nav
+   with the countdown, the sale bits ([data-sale], hidden by CSS without .sale-on), turns the normal price into the sale
+   price and adds the Gumroad code to the buy buttons. Before and after, the page is simply the normal one. */
 (function () {
-  var s = document.currentScript, d = document.documentElement;
-  var end = Date.parse(s && s.dataset.ends), now = s && s.dataset.now, later = s && s.dataset.later;
-  if (!end) return;
-  function over() {
-    d.classList.remove('has-sbar');
-    d.classList.add('sale-over');
-    if (!now || !later) return;
-    // every offer price on the page ("$29") becomes the later one ("$39") (text and labels)
-    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), t;
-    while ((t = w.nextNode())) if (t.nodeValue.indexOf(now) > -1) t.nodeValue = t.nodeValue.split(now).join(later);
-    var a = document.querySelectorAll('[aria-label*="' + now + '"]');
-    for (var i = 0; i < a.length; i++) a[i].setAttribute('aria-label', a[i].getAttribute('aria-label').split(now).join(later));
-  }
-  if (Date.now() >= end) {
-    d.classList.remove('has-sbar');
-    d.classList.add('sale-over');
-    document.addEventListener('DOMContentLoaded', over);
-    return;
-  }
+  var s = document.currentScript, d = document.documentElement, o = (s && s.dataset) || {};
+  var start = o.starts ? Date.parse(o.starts) : 0, end = Date.parse(o.ends), now = o.now, later = o.later, undo = [], timer;
+  if (!end || !now || !later) return;
+  // only on Tony's own computer: ?sale=on shows the page as it will look during the sale
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]sale=on/.test(location.search)) start = 0;
+  var running = function () { var t = Date.now(); return t >= start && t < end; };
   function two(x) { return (x < 10 ? '0' : '') + x; }
-  document.addEventListener('DOMContentLoaded', function () {
-    var c = document.querySelector('[data-sbar-clock]'), t;
+  function swap() {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), t, hits = [];
+    while ((t = w.nextNode())) if (t.nodeValue.indexOf(later) > -1 && !t.parentElement.closest('[data-sale],.sbar,script,style')) hits.push(t);
+    hits.forEach(function (n) { var was = n.nodeValue; undo.push(function () { n.nodeValue = was; }); n.nodeValue = was.split(later).join(now); });
+    [].forEach.call(document.querySelectorAll('[aria-label*="' + later + '"]'), function (n) {
+      var was = n.getAttribute('aria-label'); undo.push(function () { n.setAttribute('aria-label', was); }); n.setAttribute('aria-label', was.split(later).join(now));
+    });
+    if (o.code && o.id) [].forEach.call(document.querySelectorAll('a[href*="/l/' + o.id + '?"]'), function (n) {
+      var was = n.getAttribute('href'); undo.push(function () { n.setAttribute('href', was); }); n.setAttribute('href', was.replace('/l/' + o.id + '?', '/l/' + o.id + '/' + o.code + '?'));
+    });
+  }
+  function on() {
+    d.classList.add('has-sbar', 'sale-on');
+    swap();
+    var c = document.querySelector('[data-sbar-clock]');
     function tick() {
       var left = Math.max(0, Math.floor((end - Date.now()) / 1000));
-      if (!left) { clearInterval(t); over(); return; }
-      var dd = Math.floor(left / 86400), h = Math.floor(left / 3600) % 24, m = Math.floor(left / 60) % 60, sec = left % 60;
-      if (c) c.textContent = (dd ? dd + 'd ' : '') + two(h) + ':' + two(m) + ':' + two(sec);
+      if (!left) { clearInterval(timer); off(); return; }
+      var dd = Math.floor(left / 86400), h = Math.floor(left / 3600) % 24, m = Math.floor(left / 60) % 60;
+      if (c) c.textContent = (dd ? dd + 'd ' : '') + two(h) + ':' + two(m) + ':' + two(left % 60);
     }
-    tick();
-    t = setInterval(tick, 1000);
+    tick(); timer = setInterval(tick, 1000);
+  }
+  function off() { d.classList.remove('has-sbar', 'sale-on'); undo.forEach(function (f) { f(); }); undo = []; }
+  if (running()) d.classList.add('has-sbar', 'sale-on');      // before the first paint, so nothing jumps
+  document.addEventListener('DOMContentLoaded', function () {
+    if (running()) on();
+    else if (start > Date.now() && start - Date.now() < 864e5) setTimeout(on, start - Date.now());      // a page left open over the start
   });
 })();

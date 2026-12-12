@@ -1,1 +1,3 @@
 # /plugins is the plugin store now (public/plugins, copied in by tonyjedits-plugins: npm run to-portfolio).
+# The old home layouts (layout test, Nov 2026) went away when the redesigned store went live on 12 Dec 2026.
+/plugins/home/*  /plugins/  301
